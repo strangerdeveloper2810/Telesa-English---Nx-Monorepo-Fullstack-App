@@ -1,0 +1,11 @@
+{
+    "name": "backend-laravel",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "serve": "php artisan serve",
+        "test": "php artisan test"
+    },
+    "dependencies": {},
+    "devDependencies": {}
+}

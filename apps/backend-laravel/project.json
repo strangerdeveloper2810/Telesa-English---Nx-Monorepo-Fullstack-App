@@ -1,0 +1,44 @@
+{
+    "name": "backend-laravel",
+    "$schema": "../../node_modules/nx/schemas/project-schema.json",
+    "sourceRoot": "apps/backend-laravel",
+    "projectType": "application",
+    "targets": {
+        "serve": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "docker compose up -d --build",
+                "cwd": "apps/backend-laravel"
+            }
+        },
+        "stop": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "docker compose down -v",
+                "cwd": "apps/backend-laravel"
+            }
+        },
+        "artisan": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "docker compose exec php php artisan",
+                "cwd": "apps/backend-laravel"
+            }
+        },
+        "migrate": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "docker compose exec php php artisan migrate:fresh --seed",
+                "cwd": "apps/backend-laravel"
+            }
+        },
+        "test": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "docker compose exec php php artisan test",
+                "cwd": "apps/backend-laravel"
+            }
+        }
+    },
+    "tags": ["type:app", "framework:laravel"]
+}

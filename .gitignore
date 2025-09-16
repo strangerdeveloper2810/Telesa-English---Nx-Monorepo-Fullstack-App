@@ -1,0 +1,181 @@
+# ===========================================
+# Telesa English Monorepo - .gitignore
+# ===========================================
+
+# ===========================================
+# Node.js & NPM/PNPM
+# ===========================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-debug.log*
+
+# Package manager lock files (keep pnpm-lock.yaml)
+package-lock.json
+yarn.lock
+
+# ===========================================
+# Nx Cache & Build Artifacts
+# ===========================================
+.nx/
+.nx/cache/
+dist/
+tmp/
+coverage/
+
+# ===========================================
+# Environment Variables
+# ===========================================
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.*.local
+
+# ===========================================
+# IDE & Editor Files
+# ===========================================
+.vscode/
+.idea/
+.cursor/
+*.swp
+*.swo
+*~
+
+# ===========================================
+# OS Generated Files
+# ===========================================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# ===========================================
+# Laravel Backend Specific
+# ===========================================
+apps/backend-laravel/vendor/
+apps/backend-laravel/.env
+apps/backend-laravel/.env.*
+apps/backend-laravel/storage/logs/
+apps/backend-laravel/storage/framework/cache/
+apps/backend-laravel/storage/framework/sessions/
+apps/backend-laravel/storage/framework/views/
+apps/backend-laravel/bootstrap/cache/
+apps/backend-laravel/public/hot
+apps/backend-laravel/public/storage
+apps/backend-laravel/public/mix-manifest.json
+
+# Laravel Docker
+apps/backend-laravel/docker-compose.override.yml
+
+# ===========================================
+# Vue.js Frontend Specific
+# ===========================================
+apps/dashboard-vue/dist/
+apps/dashboard-vue/.vite/
+apps/dashboard-vue/.nuxt/
+apps/dashboard-vue/.output/
+
+# Vue build artifacts
+apps/dashboard-vue/build/
+apps/dashboard-vue/.cache/
+
+# ===========================================
+# Flutter Mobile App Specific
+# ===========================================
+apps/mobile_app/.dart_tool/
+apps/mobile_app/.packages
+apps/mobile_app/.pub-cache/
+apps/mobile_app/.pub/
+apps/mobile_app/build/
+apps/mobile_app/.flutter-plugins
+apps/mobile_app/.flutter-plugins-dependencies
+apps/mobile_app/.metadata
+apps/mobile_app/ios/Flutter/.last_build_id
+apps/mobile_app/ios/Flutter/flutter_assets/
+apps/mobile_app/ios/Flutter/flutter_export_environment.sh
+apps/mobile_app/android/app/debug/
+apps/mobile_app/android/app/profile/
+apps/mobile_app/android/app/release/
+
+# Flutter specific
+apps/mobile_app/.fvm/
+apps/mobile_app/.flutter-devtools/
+
+# ===========================================
+# Testing & Coverage
+# ===========================================
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+test-results.xml
+
+# ===========================================
+# Logs & Debugging
+# ===========================================
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ===========================================
+# Temporary Files
+# ===========================================
+tmp/
+temp/
+.tmp/
+.temp/
+
+# ===========================================
+# Database Files
+# ===========================================
+*.sqlite
+*.sqlite3
+*.db
+
+# ===========================================
+# Security & Secrets
+# ===========================================
+*.pem
+*.key
+*.crt
+*.p12
+secrets/
+.secrets/
+
+# ===========================================
+# Build Tools
+# ===========================================
+.webpack/
+.rollup.cache/
+.eslintcache
+.stylelintcache
+
+# ===========================================
+# Documentation Build
+# ===========================================
+docs/build/
+docs/.docusaurus/
+
+# ===========================================
+# Backup Files
+# ===========================================
+*.bak
+*.backup
+*.old
+*.orig
+
+# ===========================================
+# Custom Project Files
+# ===========================================
+# Add any project-specific files to ignore here

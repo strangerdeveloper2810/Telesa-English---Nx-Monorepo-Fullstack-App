@@ -50,7 +50,7 @@ class BookingController extends Controller
         $user = $request->user();
 
         if ($user->role === 'student') {
-            $bookings = Booking::with(['teacher.user', 'course'])
+            $bookings = Booking::with(['teacher', 'course'])
                 ->where('student_id', $user->id)
                 ->orderBy('scheduled_at', 'desc')
                 ->get();
@@ -60,7 +60,7 @@ class BookingController extends Controller
                 ->orderBy('scheduled_at', 'desc')
                 ->get();
         } else {
-            $bookings = Booking::with(['student', 'teacher.user', 'course'])
+            $bookings = Booking::with(['student', 'teacher', 'course'])
                 ->orderBy('scheduled_at', 'desc')
                 ->get();
         }

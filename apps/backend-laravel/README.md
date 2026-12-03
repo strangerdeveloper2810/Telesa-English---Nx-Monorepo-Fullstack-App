@@ -2,7 +2,7 @@
 
 ## 🎯 Project Overview
 
-Telesa English Backend là pure API server được xây dựng với Laravel 11, cung cấp RESTful APIs cho frontend Vue.js SPA và Flutter mobile app. Backend này được thiết kế với kiến trúc **API-First** để đảm bảo scalability và maintainability.
+Telesa English Backend là pure API server được xây dựng với Laravel 13.45 trên PHP 8.6, cung cấp RESTful APIs cho frontend Vue.js SPA và Flutter mobile app. Backend sử dụng PostgreSQL 19 và được thiết kế với kiến trúc **API-First** để đảm bảo scalability và maintainability.
 
 ## 🏗️ Architecture Philosophy
 
@@ -56,11 +56,11 @@ Telesa English Backend là pure API server được xây dựng với Laravel 11
 
 ### Core Framework
 
-- **Laravel**: 11.x với PHP 8.2+
-- **Database**: MySQL 8.0 với Eloquent ORM
-- **Authentication**: Laravel Sanctum (API tokens)
-- **Validation**: Laravel Form Requests
-- **Testing**: PHPUnit
+- **Laravel**: 13.45.0 với PHP 8.6.0
+- **Database**: PostgreSQL 19 với Eloquent ORM
+- **Authentication**: Laravel Sanctum 4.5.0 (API tokens)
+- **Validation**: Laravel validation (inline trong controller)
+- **Testing**: PHPUnit 12.5, Laravel Pint 1.32
 
 ### API Design
 
@@ -71,8 +71,9 @@ Telesa English Backend là pure API server được xây dựng với Laravel 11
 
 ### Development Tools
 
-- **Docker**: Containerization với Nginx + PHP-FPM
-- **Composer**: Dependency management
+- **Docker**: Docker Compose v2 với nginx 1.31 + PHP-FPM 8.6 (images `php:8.6-fpm`, `nginx:1.31-alpine`)
+- **PHP extensions**: pdo_pgsql, pdo_sqlite, intl, mbstring, zip
+- **Composer**: 2.11 (chạy trong container php)
 - **Artisan**: Command-line interface
 - **Tinker**: Interactive shell
 
@@ -82,67 +83,63 @@ Telesa English Backend là pure API server được xây dựng với Laravel 11
 apps/backend-laravel/
 ├── app/
 │   ├── Http/
-│   │   ├── Controllers/        # API Controllers
-│   │   │   ├── AuthController.php
-│   │   │   ├── BookingController.php
-│   │   │   ├── TeacherController.php
-│   │   │   └── ...
-│   │   ├── Middleware/        # Custom Middleware
-│   │   └── Requests/           # Form Requests
-│   ├── Models/                # Eloquent Models
-│   │   ├── User.php
-│   │   ├── Teacher.php
-│   │   ├── Booking.php
-│   │   └── ...
-│   └── Services/              # Business Logic
+│   │   └── Controllers/        # API Controllers (Auth, Booking, Teacher, ...)
+│   ├── Models/                 # Eloquent Models (User, Teacher, Booking, ...)
+│   └── Providers/              # Service Providers
 ├── database/
-│   ├── migrations/            # Database Migrations
-│   └── seeders/              # Demo Data Seeders
+│   ├── migrations/             # Database Migrations
+│   ├── factories/              # Model Factories
+│   └── seeders/                # Demo Data Seeders
 ├── routes/
-│   └── api.php               # API Routes
-├── config/                   # Configuration Files
-├── public/                   # Public Assets
-├── storage/                  # File Storage
-├── tests/                    # Test Files
-├── docker-compose.yml        # Docker Configuration
-├── composer.json             # PHP Dependencies
-└── README.md                # This File
+│   ├── api.php                 # API Routes
+│   ├── web.php
+│   └── console.php
+├── config/                     # Configuration Files
+├── public/                     # Public Assets
+├── storage/                    # File Storage
+├── tests/                      # Test Files
+├── composer.json               # PHP Dependencies
+├── phpunit.xml                 # PHPUnit Configuration
+├── project.json                # Nx Project Configuration
+└── README.md                   # This File
 ```
+
+> `docker-compose.yml`, `Dockerfile.php`, `Dockerfile.nginx` và `nginx/default.conf` nằm ở repository root, không phải trong `apps/backend-laravel/`.
 
 ## 🔧 Development Setup
 
 ### Prerequisites
 
-- PHP 8.2+
-- Composer
-- MySQL 8.0+
-- Docker (optional)
+- **Docker** + **Docker Compose v2** (khuyến nghị): không cần cài PHP, Composer hay PostgreSQL trên máy
+- **Node.js** 22.12+ (repo hiện được kiểm thử với Node.js 24) và **pnpm** 9.6 qua Corepack — chỉ cần nếu dùng lệnh Nx/pnpm từ repository root
 
 ### Quick Start with Docker
 
 ```bash
 # Clone repository
 git clone <repository-url>
-cd apps/backend-laravel
+cd Telesa-English-Nx-Monorepo-Fullstack-App
 
-# Start Docker services
-docker-compose up -d
+# Build + start Docker Compose stack (postgres + php + nginx)
+docker compose up -d --build
 
-# Install dependencies
-docker-compose exec php composer install
+# Install PHP dependencies
+docker compose exec php composer install
 
 # Setup environment
-docker-compose exec php cp .env.example .env
-docker-compose exec php php artisan key:generate
+docker compose exec php cp .env.example .env
+docker compose exec php php artisan key:generate
 
-# Database setup
-docker-compose exec php php artisan migrate:fresh --seed
+# Database setup (PostgreSQL 19, host port 5433)
+docker compose exec php php artisan migrate:fresh --seed
 
 # Health check
 curl -i http://localhost:8080/api/ping
 ```
 
-### Manual Setup
+### Chạy không dùng Docker (tuỳ chọn)
+
+Yêu cầu: PHP 8.6, Composer 2.11 và PostgreSQL 19 đang chạy local.
 
 ```bash
 # Install dependencies
@@ -150,6 +147,7 @@ composer install
 
 # Environment setup
 cp .env.example .env
+# Sửa DB_HOST=127.0.0.1, DB_PORT=5433 nếu dùng PostgreSQL từ Docker Compose
 php artisan key:generate
 
 # Database setup
@@ -161,13 +159,19 @@ php artisan serve  # http://localhost:8000
 
 ## 📡 API Documentation
 
+### Health Check
+
+| Method | Endpoint    | Description      |
+| ------ | ----------- | ---------------- |
+| `GET`  | `/api/ping` | API health check |
+
 ### Authentication Endpoints
 
-| Method | Endpoint           | Description              |
-| ------ | ------------------ | ------------------------ |
-| `POST` | `/api/auth/login`  | User login               |
-| `GET`  | `/api/me`          | Get current user profile |
-| `POST` | `/api/auth/logout` | User logout              |
+| Method | Endpoint              | Description              |
+| ------ | --------------------- | ------------------------ |
+| `POST` | `/api/auth/register`  | User registration        |
+| `POST` | `/api/auth/login`     | User login               |
+| `GET`  | `/api/me`             | Get current user profile |
 
 ### Teachers & Courses
 
@@ -178,6 +182,9 @@ php artisan serve  # http://localhost:8000
 | `GET`  | `/api/teachers/{id}/timeslots` | Get available time slots |
 | `GET`  | `/api/courses`                 | List all courses         |
 | `GET`  | `/api/courses/{id}`            | Get course details       |
+| `GET`  | `/api/courses/{id}/lessons`    | Get course lessons       |
+| `GET`  | `/api/student/progress`        | Student learning progress |
+| `POST` | `/api/progress/lesson-complete` | Mark lesson complete    |
 
 ### Bookings & Payments
 
@@ -210,15 +217,18 @@ php artisan serve  # http://localhost:8000
 ### Run Tests
 
 ```bash
-# All tests
-php artisan test
+# All tests (trong container php, PHPUnit 12.5)
+docker compose exec php php artisan test
+
+# Hoặc chạy qua Nx từ repository root
+pnpm nx test backend-laravel
 
 # Specific test suite
-php artisan test --testsuite=Feature
-php artisan test --testsuite=Unit
+docker compose exec php php artisan test --testsuite=Feature
+docker compose exec php php artisan test --testsuite=Unit
 
-# With coverage
-php artisan test --coverage
+# With coverage (cần Xdebug hoặc PCOV)
+docker compose exec php php artisan test --coverage
 ```
 
 ### Test Structure
@@ -226,37 +236,44 @@ php artisan test --coverage
 ```
 tests/
 ├── Feature/              # Integration tests
-│   ├── AuthTest.php
-│   ├── BookingTest.php
-│   └── ...
-└── Unit/                 # Unit tests
-    ├── UserTest.php
-    ├── TeacherTest.php
-    └── ...
+│   └── ExampleTest.php
+├── Unit/                 # Unit tests
+│   └── ExampleTest.php
+└── TestCase.php          # Base test case
 ```
 
 ## 🐳 Docker Configuration
 
 ### Services
 
-- **Nginx**: Web server (port 8080)
-- **PHP-FPM**: PHP processor
-- **MySQL**: Database (port 3307)
+- **postgres**: PostgreSQL 19 (`postgres:19-alpine`) — host port `5433` → container `5432`, volume `postgres_data` mount tại `/var/lib/postgresql`
+- **php**: PHP 8.6-FPM (`Dockerfile.php`) — extensions `pdo_pgsql`, `pdo_sqlite`, `intl`, `mbstring`, `zip`
+- **nginx**: nginx 1.31 (`Dockerfile.nginx`) — phục vụ API tại http://localhost:8080
+
+> `docker-compose.yml`, `Dockerfile.php`, `Dockerfile.nginx` và `nginx/default.conf` nằm ở repository root.
+
+### Environment Templates
+
+- `.env.docker` / `.env.example` (repository root): `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`, `HTTP_PORT`, `PHP_TIMEZONE`
+- `apps/backend-laravel/.env.example`: `DB_CONNECTION=pgsql`, `DB_HOST=postgres`, `DB_PORT=5432`, `DB_DATABASE/USERNAME/PASSWORD=telesa`, `SESSION_DRIVER=file`, `CACHE_STORE=database`, `QUEUE_CONNECTION=database`
 
 ### Docker Commands
 
 ```bash
 # Start services
-docker-compose up -d
+docker compose up -d --build
 
-# Stop services
-docker-compose down
+# Stop services (thêm -v nếu muốn xóa cả volume dữ liệu)
+docker compose down
 
 # View logs
-docker-compose logs -f
+docker compose logs -f
 
 # Execute commands
-docker-compose exec php php artisan [command]
+docker compose exec php php artisan <command>
+
+# PostgreSQL shell
+docker compose exec postgres psql -U telesa -d telesa
 ```
 
 ## 🔒 Security Features
@@ -282,16 +299,39 @@ docker-compose exec php php artisan [command]
 - **users**: User accounts (admin, teacher, student)
 - **teachers**: Teacher profiles and information
 - **courses**: Course catalog
-- **bookings**: Lesson bookings and scheduling
-- **transactions**: Payment transactions
+- **bookings**: Lesson bookings and scheduling (kèm `payment_method`, `payment_status`)
 - **lessons**: Individual lesson records
+- **progress**: Learning progress theo course/lesson
+- **notifications**: User notifications
+- **personal_access_tokens**: Sanctum API tokens
+- **cache**, **jobs**: Laravel framework tables
 
 ### Relationships
 
 - Users → Teachers (1:1)
 - Teachers → Bookings (1:many)
 - Courses → Lessons (1:many)
-- Users → Transactions (1:many)
+- Users → Bookings (1:many)
+- Users → Progress (1:many)
+
+## 🔄 Chuyển dữ liệu từ MySQL sang PostgreSQL
+
+Backend hiện dùng PostgreSQL 19 cho mọi môi trường; MySQL đã được loại bỏ.
+
+**Cài mới**: chỉ cần `docker compose up -d --build`, `docker compose exec php composer install` rồi `docker compose exec php php artisan migrate:fresh --seed` (hoặc chạy `./start-demo.sh` từ repository root).
+
+**Đã có dữ liệu MySQL**: dùng [pgloader](https://pgloader.readthedocs.io/) để chuyển trực tiếp:
+
+```bash
+pgloader mysql://user:pass@127.0.0.1:3306/telesa \
+  postgresql://telesa:telesa@127.0.0.1:5433/telesa
+```
+
+Hoặc dump schema + data từ MySQL rồi import vào PostgreSQL. Sau khi import, chỉ chạy `php artisan migrate --force` nếu schema còn thiếu bảng, và kiểm tra/cập nhật sequence bằng `setval` để tránh trùng ID.
+
+**SQL đặc thù MySQL** (ví dụ `DATE_FORMAT`) đã được thay bằng hàm tương đương của PostgreSQL (`to_char`).
+
+Hướng dẫn đầy đủ: xem mục **Chuyển dữ liệu từ MySQL sang PostgreSQL** trong [README gốc](../../README.md).
 
 ## 🚀 Deployment
 
@@ -319,11 +359,11 @@ php artisan view:cache
 ```env
 APP_ENV=production
 APP_DEBUG=false
-DB_CONNECTION=mysql
+DB_CONNECTION=pgsql
 DB_HOST=your-db-host
-DB_PORT=3306
-DB_DATABASE=telesa_english
-DB_USERNAME=your-username
+DB_PORT=5432
+DB_DATABASE=telesa
+DB_USERNAME=telesa
 DB_PASSWORD=your-password
 ```
 

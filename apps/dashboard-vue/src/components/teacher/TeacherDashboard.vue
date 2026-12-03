@@ -444,7 +444,7 @@ const cancelBooking = async (bookingId: number) => {
     const token = localStorage.getItem("auth_token");
     const headers = { Authorization: `Bearer ${token}` };
 
-    await axios.put(
+    await axios.post(
       `http://localhost:8080/api/bookings/${bookingId}/cancel`,
       {},
       { headers }

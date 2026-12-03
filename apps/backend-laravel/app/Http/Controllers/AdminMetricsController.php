@@ -22,14 +22,14 @@ class AdminMetricsController extends Controller
         }
 
         $revenue = Booking::where('status', 'completed')
-            ->selectRaw('
+            ->selectRaw("
                 SUM(price) as total_revenue,
                 COUNT(*) as total_bookings,
                 AVG(price) as average_booking_value,
-                DATE_FORMAT(created_at, "%Y-%m") as month
-            ')
-            ->groupBy('month')
-            ->orderBy('month')
+                to_char(created_at, 'YYYY-MM') as month
+            ")
+            ->groupByRaw("to_char(created_at, 'YYYY-MM')")
+            ->orderByRaw("to_char(created_at, 'YYYY-MM')")
             ->get();
 
         $totalRevenue = Booking::where('status', 'completed')->sum('price');

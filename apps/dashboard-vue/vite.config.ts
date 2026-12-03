@@ -9,5 +9,6 @@ export default defineConfig({
   },
   build: {
     outDir: "../../dist/apps/dashboard-vue",
+    emptyOutDir: true,
   },
 });

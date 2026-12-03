@@ -56,7 +56,7 @@ class ExtendedDataSeeder extends Seeder
                 'hourly_rate' => $teacherData['hourly_rate'],
                 'rating' => $teacherData['rating'],
                 'total_reviews' => $teacherData['total_reviews'],
-                'available_timeslots' => json_encode([
+                'available_timeslots' => [
                     'monday' => ['09:00', '10:00', '14:00', '15:00', '16:00'],
                     'tuesday' => ['09:00', '10:00', '14:00', '15:00', '16:00'],
                     'wednesday' => ['09:00', '10:00', '14:00', '15:00', '16:00'],
@@ -64,7 +64,7 @@ class ExtendedDataSeeder extends Seeder
                     'friday' => ['09:00', '10:00', '14:00', '15:00', '16:00'],
                     'saturday' => ['09:00', '10:00', '14:00'],
                     'sunday' => ['10:00', '14:00', '15:00'],
-                ]),
+                ],
             ]);
         }
 
@@ -153,8 +153,8 @@ class ExtendedDataSeeder extends Seeder
                     'type' => $type,
                     'title' => $this->getNotificationTitle($type),
                     'message' => $this->getNotificationMessage($type),
-                    'data' => json_encode(['test' => true]),
-                    'is_read' => rand(0, 1),
+                    'data' => ['test' => true],
+                    'is_read' => (bool) rand(0, 1),
                     'read_at' => rand(0, 1) ? now()->subDays(rand(1, 30)) : null,
                     'created_at' => now()->subDays(rand(1, 60)),
                 ]);

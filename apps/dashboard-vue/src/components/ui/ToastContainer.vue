@@ -1,16 +1,17 @@
 <template>
-  <div class="fixed top-4 right-4 z-[9999] space-y-2 max-w-sm">
-    <Transition
+  <TransitionGroup
+    tag="div"
+    class="fixed top-4 right-4 z-[9999] space-y-2 max-w-sm"
+    enter-active-class="transform ease-out duration-300 transition"
+    enter-from-class="translate-y-2 opacity-0 sm:translate-y-0 sm:translate-x-2"
+    enter-to-class="translate-y-0 opacity-100 sm:translate-x-0"
+    leave-active-class="transition ease-in duration-100"
+    leave-from-class="opacity-100"
+    leave-to-class="opacity-0"
+  >
+    <div
       v-for="toast in toasts"
       :key="toast.id"
-      enter-active-class="transform ease-out duration-300 transition"
-      enter-from-class="translate-y-2 opacity-0 sm:translate-y-0 sm:translate-x-2"
-      enter-to-class="translate-y-0 opacity-100 sm:translate-x-0"
-      leave-active-class="transition ease-in duration-100"
-      leave-from-class="opacity-100"
-      leave-to-class="opacity-0"
-    >
-      <div
         :class="[
           'w-full bg-white shadow-lg rounded-lg pointer-events-auto ring-1 ring-black ring-opacity-5 overflow-hidden',
           toastClasses[toast.type],
@@ -103,9 +104,8 @@
             </div>
           </div>
         </div>
-      </div>
-    </Transition>
-  </div>
+    </div>
+  </TransitionGroup>
 </template>
 
 <script setup lang="ts">

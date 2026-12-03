@@ -62,11 +62,7 @@ Thumbs.db
 apps/backend-laravel/vendor/
 apps/backend-laravel/.env
 apps/backend-laravel/.env.*
-apps/backend-laravel/storage/logs/
-apps/backend-laravel/storage/framework/cache/
-apps/backend-laravel/storage/framework/sessions/
-apps/backend-laravel/storage/framework/views/
-apps/backend-laravel/bootstrap/cache/
+!apps/backend-laravel/.env.example
 apps/backend-laravel/public/hot
 apps/backend-laravel/public/storage
 apps/backend-laravel/public/mix-manifest.json
@@ -174,6 +170,12 @@ docs/.docusaurus/
 *.backup
 *.old
 *.orig
+
+# ===========================================
+# Laravel runtime directories (keep placeholder .gitignore files)
+# ===========================================
+!apps/backend-laravel/storage/logs/
+!apps/backend-laravel/storage/logs/.gitignore
 
 # ===========================================
 # Custom Project Files

@@ -1,17 +1,16 @@
-\
 #!/usr/bin/env bash
 set -euo pipefail
 cd /var/www/html
 
 if [ ! -f "composer.json" ]; then
-  composer create-project laravel/laravel . "^11.0"
+  composer create-project laravel/laravel . "^13.0"
 fi
 
 # Ensure env
 php -r '
 $f=".env"; if (file_exists($f)) {
   $c=file_get_contents($f);
-  $pairs=["SESSION_DRIVER=file","DB_CONNECTION=mysql","DB_HOST=mysql","DB_PORT=3306","DB_DATABASE=".(getenv("MYSQL_DATABASE")?: "telesa"),"DB_USERNAME=".(getenv("MYSQL_USER")?: "telesa"),"DB_PASSWORD=".(getenv("MYSQL_PASSWORD")?: "telesa")];
+  $pairs=["SESSION_DRIVER=file","DB_CONNECTION=pgsql","DB_HOST=".(getenv("DB_HOST")?: "postgres"),"DB_PORT=5432","DB_DATABASE=".(getenv("POSTGRES_DB")?: "telesa"),"DB_USERNAME=".(getenv("POSTGRES_USER")?: "telesa"),"DB_PASSWORD=".(getenv("POSTGRES_PASSWORD")?: "telesa")];
   foreach ($pairs as $p) { $k=strtok($p,"="); $v=substr($p,strlen($k)+1); $c=preg_replace("/^$k=.*/m",$p,$c,1,$cnt); if(!$cnt) { $c.="\n$p"; } }
   file_put_contents($f,$c);
 }'

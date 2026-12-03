@@ -106,15 +106,20 @@ Telesa English là hệ thống quản lý học tiếng Anh trực tuyến đư
 ## 📁 Monorepo Structure
 
 ```
-telesa_monorepo_v3/
+Telesa-English-Nx-Monorepo-Fullstack-App/
 ├── apps/                           # Applications
-│   ├── backend-laravel/           # Laravel API Backend
-│   ├── dashboard-vue/             # Vue.js Frontend Dashboard
+│   ├── backend-laravel/           # Laravel 13 API Backend
+│   ├── dashboard-vue/             # Vue 3 Frontend Dashboard
 │   └── mobile_app/                # Flutter Mobile App
+├── nginx/                         # Nginx config cho PHP-FPM
 ├── tools/                         # Shared Tools & Scripts
-├── node_modules/                  # Shared Dependencies
+├── docker-compose.yml             # Docker Compose (postgres + php + nginx)
+├── Dockerfile.php                 # PHP 8.6-FPM image
+├── Dockerfile.nginx               # Nginx 1.31 image
+├── .env.docker / .env.example     # Docker env templates
+├── start-demo.sh                  # One-command demo setup
 ├── package.json                   # Root Package Configuration
-├── pnpm-workspace.yaml           # PNPM Workspace Config
+├── pnpm-workspace.yaml            # PNPM Workspace Config
 ├── nx.json                        # Nx Configuration
 └── README.md                      # This File
 ```
@@ -123,8 +128,8 @@ telesa_monorepo_v3/
 
 ### Prerequisites
 
-- **Node.js**: 18+ với pnpm
-- **Docker**: Cho Laravel backend
+- **Docker** + **Docker Compose v2**: Bắt buộc cho backend (PostgreSQL 19, PHP 8.6-FPM, nginx 1.31) — không cần cài PHP, Composer hay PostgreSQL trên máy
+- **Node.js**: 22.12+ (repo hiện được kiểm thử với Node.js 24) và **pnpm** 9.6 qua Corepack (`corepack enable`)
 - **Flutter**: Cho mobile app development
 
 ### Clone & Setup
@@ -132,7 +137,7 @@ telesa_monorepo_v3/
 ```bash
 # Clone repository
 git clone <repository-url>
-cd telesa_monorepo_v3
+cd Telesa-English-Nx-Monorepo-Fullstack-App
 
 # Install dependencies (all projects)
 pnpm install
@@ -141,22 +146,37 @@ pnpm install
 chmod +x start-demo.sh
 ./start-demo.sh
 
-# OR Manual Setup
+# OR khởi động backend thủ công
 pnpm dev:backend
+docker compose exec php composer install
+docker compose exec php php artisan migrate:fresh --seed
 ```
+
+### Environment (Docker)
+
+Docker Compose đọc các biến trong file `.env` ở repository root (copy từ `.env.docker` hoặc `.env.example`):
+
+- `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` — mặc định `telesa` / `telesa` / `telesa`
+- `POSTGRES_PORT` — cổng host PostgreSQL, mặc định `5433`
+- `HTTP_PORT` — cổng host nginx, mặc định `8080`
+- `PHP_TIMEZONE` — timezone của PHP, mặc định `Asia/Ho_Chi_Minh`
+
+Backend dùng template riêng `apps/backend-laravel/.env.example` với `DB_CONNECTION=pgsql`, `DB_HOST=postgres`, `DB_PORT=5432`.
 
 ### Individual Project Commands
 
 ```bash
-# Backend Laravel API
-pnpm dev:backend          # Start Docker services
-pnpm stop:backend         # Stop Docker services
-pnpm backend:migrate      # Run migrations + seeders
-pnpm backend:artisan [cmd] # Run Laravel artisan commands
+# Backend Laravel API (Docker Compose v2)
+pnpm dev:backend          # docker compose up -d --build
+pnpm stop:backend         # docker compose down (giữ container data/volume)
+pnpm backend:migrate      # php artisan migrate:fresh --seed trong container
+pnpm backend:artisan      # Mở php artisan trong container
 
 # Frontend Vue Dashboard
-pnpm dev:fe              # Start dev server
-pnpm build:fe           # Production build
+pnpm dev:fe                  # Start dev server (http://localhost:5173)
+pnpm build:fe               # Production build (dist/apps/dashboard-vue)
+pnpm nx test dashboard-vue  # Vitest
+pnpm nx lint dashboard-vue  # ESLint
 
 # Mobile Flutter App
 pnpm dev:mobile         # Run with hot reload
@@ -181,13 +201,13 @@ chmod +x start-demo.sh
 
 **What the script does:**
 
-- ✅ Starts Docker services (Laravel backend)
-- ✅ Installs PHP dependencies
-- ✅ Sets up environment variables
-- ✅ Runs database migrations và seeders
-- ✅ Tests API endpoints
-- ✅ Starts Vue.js dashboard
-- ✅ Displays demo accounts và URLs
+- ✅ Build + start Docker Compose stack (PostgreSQL 19 + PHP 8.6-FPM + nginx 1.31)
+- ✅ Cài PHP dependencies bằng Composer trong container
+- ✅ Tạo `.env` và `APP_KEY` cho backend
+- ✅ Chạy migrations và seeders trên PostgreSQL
+- ✅ Kiểm tra health check `http://localhost:8080/api/ping`
+- ✅ Cài pnpm dependencies và khởi động Vue dev server
+- ✅ Hiển thị demo accounts và URLs
 
 **Demo Accounts:**
 
@@ -199,7 +219,54 @@ chmod +x start-demo.sh
 
 - **CRM Dashboard**: http://localhost:5173 (Admin & Teacher only)
 - **API**: http://localhost:8080/api
-- **Database**: localhost:3307 (root/password)
+- **Health Check**: http://localhost:8080/api/ping
+- **Database (PostgreSQL 19)**: localhost:5433 (telesa/telesa/telesa)
+
+## 🔄 Chuyển dữ liệu từ MySQL sang PostgreSQL
+
+Backend đã chuyển hoàn toàn sang **PostgreSQL 19**; MySQL không còn được hỗ trợ.
+
+### Cài mới (chưa có dữ liệu)
+
+Chạy migrations + seeders trên PostgreSQL là đủ:
+
+```bash
+./start-demo.sh
+```
+
+Hoặc thủ công:
+
+```bash
+docker compose up -d --build
+docker compose exec php composer install
+docker compose exec php cp .env.example .env
+docker compose exec php php artisan key:generate
+docker compose exec php php artisan migrate:fresh --seed
+```
+
+### Đã có dữ liệu MySQL
+
+Dùng [pgloader](https://pgloader.readthedocs.io/) để chuyển trực tiếp:
+
+```bash
+pgloader mysql://user:pass@127.0.0.1:3306/telesa \
+  postgresql://telesa:telesa@127.0.0.1:5433/telesa
+```
+
+Hoặc dump schema + data từ MySQL rồi import vào PostgreSQL. Sau khi import, chỉ chạy `php artisan migrate --force` nếu schema còn thiếu bảng; kiểm tra và cập nhật sequence bằng `setval` để tránh trùng ID.
+
+> Các câu SQL đặc thù MySQL (ví dụ `DATE_FORMAT`) đã được thay bằng hàm tương đương của PostgreSQL (`to_char`).
+
+## 🌱 Dữ liệu demo mở rộng (tuỳ chọn)
+
+Seeder mặc định tạo dữ liệu tối thiểu. Nếu muốn dashboard có biểu đồ doanh thu "dày" hơn (12 teacher, 98 student, 6 khoá học, ~720 booking, ~1.200 progress, ~260 notification), chạy thêm:
+
+```bash
+docker compose exec -T php php artisan migrate:fresh --seed
+docker compose exec -T php php /opt/tools/scripts/seed-extra-demo.php
+```
+
+Script nằm tại [tools/scripts/seed-extra-demo.php](tools/scripts/seed-extra-demo.php) và tự bỏ qua nếu DB đã có hơn 500 booking (dùng `--force` nếu vẫn muốn chạy lại). Tài khoản demo thêm: `teacher.demo1@telesa.com` … `teacher.demo12@telesa.com`, `student.demo1@telesa.com` … `student.demo98@telesa.com` (mật khẩu `password`).
 
 ## 📱 Applications Overview
 
@@ -209,10 +276,12 @@ chmod +x start-demo.sh
 
 **Tech Stack**:
 
-- **Framework**: Laravel 11.x với PHP 8.2+
-- **Database**: MySQL 8.0 với Eloquent ORM
-- **Authentication**: Laravel Sanctum (API tokens)
-- **Containerization**: Docker với Nginx + PHP-FPM
+- **Framework**: Laravel 13.45.0 với PHP 8.6.0 (Docker image `php:8.6-fpm`)
+- **Database**: PostgreSQL 19 (Eloquent ORM)
+- **Authentication**: Laravel Sanctum 4.5 (API tokens)
+- **Testing**: PHPUnit 12.5, Laravel Pint 1.32
+- **Composer**: 2.11 (trong container)
+- **Containerization**: Docker Compose v2 với nginx 1.31 + PHP-FPM 8.6 (extensions: pdo_pgsql, pdo_sqlite, intl, mbstring, zip)
 
 **Key Features**:
 
@@ -226,16 +295,18 @@ chmod +x start-demo.sh
 **Available Commands**:
 
 ```bash
-# Development
-pnpm dev:backend                 # Start Docker services
-pnpm stop:backend                # Stop Docker services
+# Development (chạy từ repository root)
+pnpm dev:backend                 # docker compose up -d --build
+pnpm stop:backend                # docker compose down
 
 # Database
-pnpm backend:migrate             # Run migrations + seeders
-pnpm backend:artisan [cmd]       # Run Laravel artisan commands
+pnpm backend:migrate             # migrate:fresh --seed trong container
+pnpm backend:artisan             # php artisan trong container
+docker compose exec php php artisan <command>   # Lệnh artisan cụ thể
 
-# Testing (using nx directly)
-nx test backend-laravel          # Run PHPUnit tests
+# Testing
+docker compose exec php php artisan test        # PHPUnit 12.5
+pnpm nx test backend-laravel                    # Chạy test qua Nx
 ```
 
 **Project Structure**:
@@ -243,15 +314,26 @@ nx test backend-laravel          # Run PHPUnit tests
 ```
 apps/backend-laravel/
 ├── app/
-│   ├── Http/Controllers/        # API Controllers
-│   ├── Models/                  # Eloquent Models
-│   └── Services/               # Business Logic
+│   ├── Http/
+│   │   └── Controllers/        # API Controllers
+│   ├── Models/                 # Eloquent Models
+│   └── Providers/              # Service Providers
 ├── database/
 │   ├── migrations/             # Database Migrations
-│   └── seeders/               # Demo Data Seeders
-├── routes/api.php             # API Routes
-├── docker-compose.yml         # Docker Configuration
-└── README.md                  # Detailed Documentation
+│   ├── factories/              # Model Factories
+│   └── seeders/                # Demo Data Seeders
+├── routes/
+│   ├── api.php                 # API Routes
+│   ├── web.php
+│   └── console.php
+├── config/                     # Configuration Files
+├── public/                     # Public Assets
+├── storage/                    # File Storage
+├── tests/                      # PHPUnit Tests
+├── composer.json               # PHP Dependencies
+├── phpunit.xml                 # PHPUnit Configuration
+├── project.json                # Nx Project Config
+└── README.md                   # Detailed Documentation
 ```
 
 ### 🎨 Frontend Dashboard (`apps/dashboard-vue/`)
@@ -260,17 +342,20 @@ apps/backend-laravel/
 
 **Tech Stack**:
 
-- **Framework**: Vue 3 + Composition API
-- **Router**: Vue Router 4
-- **Styling**: TailwindCSS
-- **State Management**: Pinia
-- **Build Tool**: Vite
+- **Framework**: Vue 3.5.47 + Composition API
+- **Router**: Vue Router 4.6.5
+- **Styling**: Tailwind CSS 3.4.19
+- **State Management**: Vue Composables + @tanstack/vue-query
+- **Build Tool**: Vite 8.4.1 + @vitejs/plugin-vue 6.1.1
+- **Language**: TypeScript 6.0.3
+- **Monorepo**: Nx 24.1.0
 - **HTTP Client**: Axios
+- **Testing & Lint**: Vitest 5.1.2, ESLint 10.16.0
 
 **Key Features**:
 
 - ✅ Multi-role dashboard (Admin, Teacher)
-- ✅ Real-time data visualization với Chart.js
+- ✅ Data visualization với Chart.js + ECharts
 - ✅ Responsive design với TailwindCSS
 - ✅ TypeScript support cho type safety
 - ✅ Hot Module Replacement (HMR)
@@ -280,15 +365,15 @@ apps/backend-laravel/
 
 ```bash
 # Development
-pnpm dev:fe                   # Start dev server (Vite)
+pnpm dev:fe                   # Start dev server (Vite, http://localhost:5173)
 
 # Build
-pnpm build:fe                # Production build
+pnpm build:fe                # Production build (dist/apps/dashboard-vue)
 
 # Testing & Linting (using nx directly)
-nx test dashboard-vue         # Run Vitest tests
-nx lint dashboard-vue         # Run ESLint
-nx preview dashboard-vue      # Preview production build
+pnpm nx test dashboard-vue         # Vitest 5.1
+pnpm nx lint dashboard-vue         # ESLint 10
+pnpm nx preview dashboard-vue      # Preview production build
 ```
 
 **Project Structure**:
@@ -297,16 +382,21 @@ nx preview dashboard-vue      # Preview production build
 apps/dashboard-vue/
 ├── src/
 │   ├── components/            # Vue Components
-│   │   ├── auth/             # Authentication Components
-│   │   ├── admin/            # Admin-specific Components
-│   │   └── shared/           # Shared Components
-│   ├── views/                # Page Components
-│   ├── router/               # Vue Router Configuration
-│   ├── services/             # API Services
-│   ├── composables/          # Vue Composables
-│   ├── types/                # TypeScript Definitions
-│   └── style/                # TailwindCSS Styles
+│   │   ├── admin/             # Admin Components
+│   │   ├── auth/              # Authentication Components
+│   │   ├── teacher/           # Teacher Components
+│   │   └── ui/                # Shared UI Components
+│   ├── composables/           # Vue Composables
+│   ├── layouts/               # Admin & Teacher Layouts
+│   ├── pages/                 # Page Components
+│   ├── router/                # Vue Router Configuration
+│   ├── services/              # API Services
+│   ├── types/                 # TypeScript Definitions
+│   ├── main.ts
+│   └── style.css              # TailwindCSS Styles
+├── index.html
 ├── package.json
+├── project.json               # Nx Project Config
 ├── vite.config.ts
 └── tsconfig.json
 ```
@@ -317,10 +407,10 @@ apps/dashboard-vue/
 
 **Tech Stack**:
 
-- **Framework**: Flutter 3.0+ với Dart
+- **Framework**: Flutter với Dart SDK ^3.8.0
 - **Architecture**: Clean Architecture pattern
 - **State Management**: Provider pattern
-- **HTTP**: Dio package cho API calls
+- **HTTP**: `http` package cho API calls
 - **Storage**: SharedPreferences cho local data
 
 **Key Features**:
@@ -348,8 +438,8 @@ pnpm clean:mobile            # Clean build artifacts
 pnpm get:mobile              # Get dependencies
 
 # Additional commands (using nx directly)
-nx serve-clean mobile_app     # Run clean architecture version
-nx build-release mobile_app   # Release build
+pnpm nx serve-clean mobile_app     # Run clean architecture version
+pnpm nx build-release mobile_app   # Release build
 ```
 
 **Project Structure**:
@@ -357,11 +447,12 @@ nx build-release mobile_app   # Release build
 ```
 apps/mobile_app/
 ├── lib/
+│   ├── core/                 # Constants, errors, network, utils
+│   ├── features/             # Feature modules (auth, home, teacher)
 │   ├── screens/              # Screen Components
 │   ├── services/             # API Services
-│   ├── components/           # Reusable Widgets
-│   ├── router/               # Navigation
-│   ├── style/                # App Styling
+│   ├── shared/               # Shared Models & Widgets
+│   ├── main.dart             # App entry point
 │   └── main_clean.dart       # Clean Architecture Entry
 ├── pubspec.yaml
 └── README_CLEAN_ARCHITECTURE.md
@@ -378,7 +469,7 @@ pnpm install
 # Build all projects
 pnpm build
 
-# Test all projects
+# Test all projects (backend cần Docker đang chạy)
 pnpm test
 
 # Lint all projects
@@ -394,9 +485,10 @@ pnpm affected:lint
 
 ```bash
 # Backend Laravel
-pnpm dev:backend                 # Start Docker services
-pnpm backend:migrate             # Database setup
-pnpm stop:backend                # Stop services
+pnpm dev:backend                 # Start Docker services (docker compose up -d --build)
+pnpm backend:migrate             # Database setup (migrate:fresh --seed)
+pnpm backend:artisan             # php artisan trong container
+pnpm stop:backend                # Stop services (docker compose down)
 
 # Frontend Vue
 pnpm dev:fe                      # Development server
@@ -412,19 +504,19 @@ pnpm test:mobile                 # Run tests
 
 ```bash
 # Show project graph
-nx graph
+pnpm nx graph
 
 # Show affected projects
-nx affected:graph
+pnpm nx graph --affected
 
 # Run commands for affected projects only
-nx affected --target=test
-
-# Generate new project
-nx g @nx/react:app my-new-app
+pnpm nx affected --target=test
 
 # Show project details
-nx show project dashboard-vue
+pnpm nx show project dashboard-vue
+
+# List all projects
+pnpm nx show projects
 ```
 
 ## 📡 API Integration
@@ -432,39 +524,42 @@ nx show project dashboard-vue
 ### Authentication Flow
 
 ```
-Frontend/Mobile → Laravel API → Database
+Frontend/Mobile → Laravel API → PostgreSQL
      ↓
-JWT/Session Token → Validation → Response
+Sanctum API Token → Validation → Response
 ```
 
 ### Key API Endpoints
 
-- **Authentication**: `/api/auth/login`, `/api/auth/logout`, `/api/me`
+- **Health Check**: `/api/ping`
+- **Authentication**: `/api/auth/login`, `/api/auth/register`, `/api/me`
 - **Admin APIs**: `/api/admin/metrics/*`, `/api/admin/transactions`
-- **Teacher APIs**: `/api/teacher/bookings`, `/api/teacher/schedule`
-- **Student APIs**: `/api/teachers`, `/api/courses`, `/api/bookings`
+- **Teacher APIs**: `/api/teacher/bookings`
+- **Student APIs**: `/api/teachers`, `/api/courses`, `/api/bookings`, `/api/student/progress`
+- **Notifications**: `/api/notifications`, `/api/notifications/{id}/read`
 
 ## 🧪 Testing Strategy
 
 ### Backend Testing
 
 ```bash
-nx test backend-laravel
-# Runs PHPUnit tests for API endpoints
+docker compose exec php php artisan test
+# PHPUnit 12.5, chạy SQLite in-memory theo phpunit.xml
+# hoặc: pnpm nx test backend-laravel
 ```
 
 ### Frontend Testing
 
 ```bash
-nx test dashboard-vue
-# Runs Vitest for Vue components
+pnpm nx test dashboard-vue
+# Vitest 5.1 cho Vue components
 ```
 
 ### Mobile Testing
 
 ```bash
-nx test mobile_app
-# Runs Flutter widget tests
+pnpm nx test mobile_app
+# Flutter widget tests
 ```
 
 ## 🚀 Deployment Strategy
@@ -472,7 +567,7 @@ nx test mobile_app
 ### Backend Deployment
 
 - **Docker**: Containerized deployment
-- **Database**: MySQL với proper migrations
+- **Database**: PostgreSQL 19 với proper migrations
 - **API**: RESTful endpoints với authentication
 
 ### Frontend Deployment
@@ -484,7 +579,7 @@ nx test mobile_app
 ### Mobile Deployment
 
 - **App Stores**: iOS App Store + Google Play Store
-- **Build**: `nx build-release mobile_app`
+- **Build**: `pnpm nx build-release mobile_app`
 - **API**: Configure production endpoints
 
 ## 📈 Benefits Achieved

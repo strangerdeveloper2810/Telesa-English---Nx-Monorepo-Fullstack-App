@@ -20,33 +20,25 @@
       }
     },
     "preview": {
-      "executor": "@nx/vite:preview-server",
-      "defaultConfiguration": "development",
+      "executor": "nx:run-commands",
       "options": {
-        "buildTarget": "dashboard-vue:build"
-      },
-      "configurations": {
-        "development": {
-          "buildTarget": "dashboard-vue:build:development"
-        },
-        "production": {
-          "buildTarget": "dashboard-vue:build:production"
-        }
+        "command": "pnpm preview",
+        "cwd": "apps/dashboard-vue"
       }
     },
     "test": {
-      "executor": "@nx/vite:test",
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/coverage/apps/dashboard-vue"],
       "options": {
-        "passWithNoTests": true,
-        "reportsDirectory": "../../coverage/apps/dashboard-vue"
+        "command": "pnpm test",
+        "cwd": "apps/dashboard-vue"
       }
     },
     "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": ["{options.outputFile}"],
+      "executor": "nx:run-commands",
       "options": {
-        "lintFilePatterns": ["apps/dashboard-vue/**/*.{ts,tsx,js,jsx}"]
+        "command": "pnpm lint",
+        "cwd": "apps/dashboard-vue"
       }
     }
   },
